@@ -104,6 +104,20 @@ def hard_checks(line: str) -> list[str]:
         problems.append("line has no nightly/movie-night anchor")
     if any(phrase in lowered for phrase in GENERIC_PHRASES):
         problems.append("line uses generic tech-support language")
+    # Deadpan delivery: an exclamation mark begs for the laugh and loses it.
+    if "!" in line:
+        problems.append("line is not deadpan (exclamation mark)")
+    # The confession needs at least one concrete, absurd detail; a bare
+    # "I die because I am tired" is the generic entry the brief rejects.
+    if not any(marker in lowered for marker in SPECIFIC_MARKERS):
+        problems.append("line has no specific grudge detail")
+    # Punchline at the end: the final clause must be short enough to land
+    # as a sting rather than a trailing explanation.
+    final_clause = re.split(r"[,;:]", line)[-1].strip()
+    if len(final_clause.split()) > 9:
+        problems.append("final clause is too long to land as a punchline")
+    if not any(lowered.endswith(tail) for tail in PUNCHLINE_TAILS):
+        problems.append("line does not end on a recognised punchline tail")
     try:
         line.encode("utf-8")
     except UnicodeEncodeError:
@@ -177,7 +191,14 @@ def main() -> int:
         print("self-check failed: " + "; ".join(problems), file=sys.stderr)
         return 1
     print(entry)
-    write_entry(entry)
+    path = write_entry(entry)
+    # Round-trip check: the file the gate reads must contain exactly the
+    # checked line, so a truncated or re-encoded write can never slip out.
+    with open(path, encoding="utf-8") as handle:
+        written = handle.read()
+    if written != entry + "\n" or hard_checks(written.strip()):
+        print("written entry failed round-trip verification", file=sys.stderr)
+        return 1
     return 0
 
 
