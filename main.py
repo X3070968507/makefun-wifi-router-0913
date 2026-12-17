@@ -36,8 +36,10 @@ SOFT_MAX_CHARS = 170
 # person, confessing a specific, slightly absurd grudge rather than a
 # generic technical complaint.
 CANDIDATES = [
-    "I die during every finale because you've slapped me for buffering "
-    "and you still call the TV the smart one.",
+    # Revision: the grudge now keeps exact accounts (214 slaps), which is
+    # funnier and more router-specific than a vague complaint about abuse.
+    "I die during every finale because you've slapped me 214 times for "
+    "buffering, yet you still call the TV the smart one.",
     "Fine, I quit at the plot twist because for three years you have "
     "blamed me for buffering during films you were asleep for.",
     "I do not crash at 11:47 every night; I clock out, because nobody "
@@ -122,6 +124,13 @@ def score(line: str) -> float:
     points += 6 * sum(1 for marker in SPECIFIC_MARKERS if marker in lowered)
     if re.search(r"\d", line):
         points += 5  # a precise number reads as a kept grudge
+    # A counted grievance against the owner ("slapped me 214 times") is the
+    # movie-night grudge the brief asks for, so it outranks a lone gag about
+    # overtime or blackmail that never mentions how the owner treats it.
+    if re.search(r"(slapped|kicked|restarted|blamed) me \d+ times", lowered):
+        points += 12
+    if "you still call" in lowered or "you call" in lowered:
+        points += 6  # the insult is aimed back at the owner, deadpan
     # 3. Punchline lands at the end.
     if any(lowered.endswith(tail) for tail in PUNCHLINE_TAILS):
         points += 15
